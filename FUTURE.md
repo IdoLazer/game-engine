@@ -145,6 +145,13 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 **Future:** A section read through the type registry like an entity's properties but never instantiated, such as a settings section for the window size, read into `GameContext` (the engine service that will keep what outlives a level).  
 **When:** Once something needs one.
 
+### File-based level data
+
+**Current:** Level grids (tile layouts) are defined as C++ constants in game code. Adding or changing a level requires recompilation.  
+**Concern:** Designers can't iterate on levels without a C++ toolchain. The data-in-code pattern won't scale to dozens of levels.  
+**Future:** Load level data from files (JSON, CSV, or a custom text format). This requires choosing a format, adding a file-parsing module to the engine, and integrating with the resource system. Could pair with an editor that exports levels directly.  
+**When:** When level count grows beyond what's comfortable in code, or when we build editor tooling.
+
 ---
 
 ## Physics
