@@ -9,11 +9,10 @@ using namespace Engine;
 
 void Chess::Initialize()
 {
-    // Calculate cell size to fit the board in the viewport
-    float cellSize = Renderer2D::GetCamera().GetWorldWidth() / ChessConstants::BOARD_SIZE;
+    Renderer2D::GetCamera().SetWorldHeight(ChessConstants::CAMERA_WORLD_HEIGHT);
 
     // Construct Grid
-    m_grid = Grid(cellSize, Vec2{ChessConstants::BOARD_SIZE, ChessConstants::BOARD_SIZE});
+    m_grid = Grid(1.0f, Vec2{ChessConstants::BOARD_SIZE, ChessConstants::BOARD_SIZE});
 
     auto *scene = GetScene();
 

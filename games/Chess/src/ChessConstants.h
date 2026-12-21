@@ -16,6 +16,9 @@ namespace ChessConstants
     const std::string WINDOW_TITLE = "Chess";
     static constexpr int WINDOW_SIZE = 600;
 
+    // Camera
+    static constexpr float CAMERA_WORLD_HEIGHT = 8.0f; // The board's 8 rows fill the view's height
+
     // Tile colors
     const Engine::Color TILE_COLOR_DARK{139.0f / 255.0f, 0.0f, 0.0f, 1.0f};
     const Engine::Color TILE_COLOR_LIGHT{198.0f / 255.0f, 218.0f / 255.0f, 167.0f / 255.0f, 1.0f};
@@ -49,7 +52,7 @@ namespace ChessConstants
     const Engine::Vec2 DIRECTION_SW{-1, -1};
 
     // Cursor
-    static constexpr float CURSOR_RADIUS = 0.1f;
+    static constexpr float CURSOR_RADIUS = 0.08f;
 
     // Castling
     static constexpr int KING_COLUMN = 4;
@@ -109,7 +112,7 @@ namespace ChessConstants
 
     // --- UI ---
 
-    static constexpr float LABEL_CHAR_HEIGHT = 0.3f;
+    static constexpr float LABEL_CHAR_HEIGHT = 0.24f;
     const std::string FONT_PATH = "assets/font.png";
     const std::string TURN_LABEL_TEXT = "White's Turn";
 
@@ -120,17 +123,17 @@ namespace ChessConstants
             {"CharHeight", LABEL_CHAR_HEIGHT},
             {"Color", Engine::Color::White},
             {"BackgroundColor", Engine::Color::Black},
-            {"WorldPosition", Engine::Vec2(-5.0f, 5.0f)}
+            {"WorldPosition", Engine::Vec2(-4.0f, 4.0f)}
         }
     };
 
     static const EntityInfo GAME_OVER_LABEL_DATA = {
         "TextEntity", PropertyMap{
             {"FontPath", std::string("assets/font.png")},
-            {"CharHeight", 0.5f},
+            {"CharHeight", 0.4f},
             {"Color", Engine::Color::Red},
             {"BackgroundColor", Engine::Color::Black},
-            {"WorldPosition", Engine::Vec2(-3.0f, 0.0f)}
+            {"WorldPosition", Engine::Vec2(-2.4f, 0.0f)}
         }
     };
 }
