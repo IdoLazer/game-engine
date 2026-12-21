@@ -12,6 +12,7 @@ namespace Engine
 
         // --- Configuration ---
         void SetWindowSize(int pixelWidth, int pixelHeight);
+        void SetWorldHeight(float worldHeight);
         void SetWorldPosition(const Vec2 &position);
 
         // --- Coordinate Conversion ---
