@@ -18,6 +18,7 @@ engine/
     │   └── SceneData.h                 # Scene document parsing → EntityInfo list
     ├── Entity/                         # Entity system
     │   ├── Entity.h                    # Base entity class (with Scene access for spawning)
+    │   ├── EntityHandle.h              # Reference to an entity that reads empty once it's destroyed
     │   ├── GridEntity.h                # Grid-based entity with coordinate management
     │   ├── GridTile.h                  # Simple renderable grid tile
     │   └── TextEntity.h                # Text label entity using BitmapFont, in world or screen space
@@ -71,7 +72,8 @@ tests/                                  # Google Test suite
 ├── TypeRegistryTest.cpp                # Type registration, property lookup and parsing tests
 ├── Camera2DTest.cpp                    # Camera world, screen and OpenGL conversion tests
 ├── SceneDataTest.cpp                   # Scene document parsing and entity building tests
-└── TextEntityTest.cpp                  # TextEntity screen and world position tests
+├── TextEntityTest.cpp                  # TextEntity screen and world position tests
+└── EntityHandleTest.cpp                # Entity handle lifetime, equality and interface tests
 ```
 
 ## How It Works
@@ -167,6 +169,21 @@ Entities are created through the `Scene`:
 auto* player = GetScene()->Instantiate<Player>();   // compile-time type
 auto* entity = GetScene()->Instantiate("GridTile");  // runtime type name
 ```
+
+### Entity Handles
+
+An entity that keeps track of another one holds an `EntityHandle` rather than a raw pointer. The handle reads empty from the moment the scene destroys its entity, so it never leads to one that's gone:
+
+```cpp
+// In Initialize: remember the player
+m_target = EntityHandle<Player>(GetScene()->GetFirstEntityOfType<Player>());
+
+// In Update: chase it while it exists
+if (Player* player = m_target.Get())
+    Chase(player->GetWorldPosition());
+```
+
+A handle's type can be any class the entity derives from, an interface such as `ISwitchable` included; a handle made from an entity that isn't one is empty. Two handles are equal when they refer to the same entity, even once it's gone.
 
 ## Type Registry
 
