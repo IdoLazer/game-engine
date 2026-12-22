@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "Core/Scene.h"
 #include "Core/SceneData.h"
 #include "Entity/Entity.h"
 #include "IO/FileSystem.h"
@@ -364,4 +365,18 @@ TEST_F(SceneDataTest, AFailedReloadKeepsTheEntitiesItAlreadyHad)
 
     ASSERT_EQ(scene.GetEntities().size(), 1u);
     EXPECT_FLOAT_EQ(std::any_cast<float>(scene.GetEntities()[0].properties.at("Speed")), 1.0f);
+}
+
+// --- Names ---
+
+TEST_F(SceneDataTest, ANameInTheDocumentReachesGetName)
+{
+    SceneData data(WriteDocument("[SceneTestEntity]\nName = gate\n"));
+    ASSERT_EQ(data.GetEntities().size(), 1u);
+    Scene scene;
+
+    Entity *entity = scene.Instantiate(data.GetEntities()[0]);
+
+    ASSERT_NE(entity, nullptr);
+    EXPECT_EQ(entity->GetName(), "gate");
 }

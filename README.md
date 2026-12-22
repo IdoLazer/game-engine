@@ -158,7 +158,7 @@ A label sits at its world position by default. Set its `ScreenSpace` property an
 
 All game objects inherit from `Entity`. The engine provides a hierarchy for grid-based games:
 
-- **`Entity`** — base class with world position, size, color, and `Scene` access
+- **`Entity`** — base class with a name, world position, size, color, and `Scene` access
 - **`TextEntity`** — renders a text string using a `BitmapFont`
 - **`GridEntity`** — adds grid coordinates that auto-sync to world coordinates, registers with a spatial `Grid`
 - **`GridTile`** — a simple filled rectangle at a grid position

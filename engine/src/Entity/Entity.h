@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include "../Math/Vec2.h"
 #include "../Graphics/Color.h"
 #include "../Types/TypeRegistrationMacros.h"
@@ -20,6 +21,7 @@ namespace Engine
 
     // --- Fields ---
     protected:
+        std::string m_name;
         Vec2 m_worldPosition{};
         Vec2 m_worldSize{};
         Color m_color{};
@@ -38,6 +40,7 @@ namespace Engine
 
     // --- Accessors ---
     public:
+        const std::string &GetName() const { return m_name; }
         Vec2 GetWorldPosition() const;
         Vec2 GetWorldSize() const;
         Color GetColor() const;
