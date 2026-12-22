@@ -27,7 +27,8 @@ namespace Engine
         };
 
     private:
-        // A reference read from a document, held back with the entity it belongs to.
+        // A reference read from a document, held back with the entity it belongs to until the
+        // entities flush.
         struct HeldReference
         {
             Entity *entity{nullptr};
@@ -65,7 +66,8 @@ namespace Engine
         Entity *Instantiate(const std::string &typeName);
 
         // Data-driven — creates by type name and sets properties from a map (e.g. from a scene file).
-        // An UnresolvedReference is held back with the entity instead of set.
+        // An UnresolvedReference waits until the entities flush, then finds its entities by name
+        // among every entity in the scene, before any of them initializes.
         Entity *Instantiate(const EntityInfo &info);
 
     // --- Entity Retrieval ---
@@ -116,5 +118,8 @@ namespace Engine
     private:
         void FlushPending();
         void FlushDestroyed();
+        void ResolveHeldReferences();
+        // The first entity in scene order with that name, skipping destroyed ones.
+        Entity *FindEntityByName(const std::string &name) const;
     };
 }

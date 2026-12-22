@@ -1,8 +1,18 @@
 #include "Scene.h"
 #include <algorithm>
+#include <iostream>
+#include <string_view>
 
 namespace Engine
 {
+    namespace
+    {
+        // "file:line: message", the way SceneData reports a document's problems.
+        std::ostream &Problem(std::string_view sourceName, int line)
+        {
+            return std::cerr << sourceName << ":" << line << ": ";
+        }
+    }
 
     // --- Constructors & Destructors ---
 
@@ -36,6 +46,10 @@ namespace Engine
             else
                 TypeRegistry::Get().SetProperty(entity, info.typeName, propertyName, value);
         }
+
+        const std::string &name = entity->GetName();
+        if (!name.empty() && FindEntityByName(name) != entity)
+            Problem(info.sourceName, info.line) << "another entity is already named '" << name << "'" << std::endl;
 
         return entity;
     }
@@ -96,6 +110,9 @@ namespace Engine
         // We drain by index because Initialize() could instantiate more entities.
         while (!m_pendingEntities.empty())
         {
+            // Before any Initialize, and while FindEntityByName still sees the pending entities.
+            ResolveHeldReferences();
+
             // Take a snapshot of current pending count
             auto batch = std::move(m_pendingEntities);
             m_pendingEntities.clear();
@@ -124,6 +141,53 @@ namespace Engine
         auto it = std::remove_if(m_entities.begin(), m_entities.end(),
             [](const std::unique_ptr<Entity> &e) { return e->m_pendingDestroy; });
         m_entities.erase(it, m_entities.end());
+    }
+
+    void Scene::ResolveHeldReferences()
+    {
+        for (const HeldReference &held : m_heldReferences)
+        {
+            const UnresolvedReference &reference = held.reference;
+            std::vector<Entity *> targets;
+
+            for (const std::string &name : reference.names)
+            {
+                Entity *target = FindEntityByName(name);
+                if (!target)
+                {
+                    Problem(reference.sourceName, reference.line) << "no entity named '" << name << "'" << std::endl;
+                    continue;
+                }
+
+                if (!reference.canReferTo(target))
+                {
+                    Problem(reference.sourceName, reference.line) << "'" << name << "' is the wrong kind of entity for "
+                                                                  << held.typeName << "::" << held.propertyName << std::endl;
+                    continue;
+                }
+
+                targets.push_back(target);
+            }
+
+            TypeRegistry::Get().SetProperty(held.entity, held.typeName, held.propertyName, reference.makeValue(targets));
+        }
+
+        m_heldReferences.clear();
+    }
+
+    Entity *Scene::FindEntityByName(const std::string &name) const
+    {
+        for (const auto &entity : m_entities)
+        {
+            if (!entity->m_pendingDestroy && entity->GetName() == name)
+                return entity.get();
+        }
+        for (const auto &entity : m_pendingEntities)
+        {
+            if (!entity->m_pendingDestroy && entity->GetName() == name)
+                return entity.get();
+        }
+        return nullptr;
     }
 
 }

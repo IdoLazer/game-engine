@@ -74,7 +74,14 @@ BEGIN_TYPE_REGISTER(SceneTestEntity)
     REGISTER_PROPERTY(Engine::Entity *, Target, &SceneTestEntity::m_target)
 END_TYPE_REGISTER()
 
-class SceneTestGate : public Engine::Entity
+// An interface, so a reference can ask for something other than an entity class.
+class ISceneTestSwitchable
+{
+public:
+    virtual ~ISceneTestSwitchable() = default;
+};
+
+class SceneTestGate : public Engine::Entity, public ISceneTestSwitchable
 {
     DECLARE_TYPE(SceneTestGate, Entity)
 };
@@ -89,15 +96,22 @@ class SceneTestLever : public Engine::Entity
 
     EntityHandle<SceneTestGate> m_target;
     std::vector<EntityHandle<SceneTestGate>> m_targets;
+    EntityHandle<ISceneTestSwitchable> m_switch;
+    bool m_hadTargetAtInitialize{false};
 
 public:
+    void Initialize() override { m_hadTargetAtInitialize = m_target.Get() != nullptr; }
+
     SceneTestGate *GetTarget() const { return m_target.Get(); }
     const std::vector<EntityHandle<SceneTestGate>> &GetTargets() const { return m_targets; }
+    ISceneTestSwitchable *GetSwitch() const { return m_switch.Get(); }
+    bool HadTargetAtInitialize() const { return m_hadTargetAtInitialize; }
 };
 
 BEGIN_TYPE_REGISTER(SceneTestLever)
     REGISTER_PROPERTY(EntityHandle<SceneTestGate>, Target, &SceneTestLever::m_target)
     REGISTER_PROPERTY(std::vector<EntityHandle<SceneTestGate>>, Targets, &SceneTestLever::m_targets)
+    REGISTER_PROPERTY(EntityHandle<ISceneTestSwitchable>, Switch, &SceneTestLever::m_switch)
 END_TYPE_REGISTER()
 
 namespace
@@ -265,11 +279,26 @@ protected:
     }
 
     // Returns the path so a test can hand it straight to SceneData.
-    std::string WriteDocument(const std::string &contents)
+    std::string WriteDocument(const std::string &contents, const std::string &fileName = "scene.scene")
     {
-        std::filesystem::path path = m_directory / "scene.scene";
+        std::filesystem::path path = m_directory / fileName;
         FileSystem::WriteTextFile(path, contents);
         return path.string();
+    }
+
+    static void InstantiateAll(Scene &scene, const SceneData &data)
+    {
+        for (const Scene::EntityInfo &info : data.GetEntities())
+            scene.Instantiate(info);
+    }
+
+    // Returns what the scene reported while it instantiated and flushed the document's entities.
+    static std::string InstantiateAndFlush(Scene &scene, const SceneData &data)
+    {
+        testing::internal::CaptureStderr();
+        InstantiateAll(scene, data);
+        scene.Update(0.0f);
+        return testing::internal::GetCapturedStderr();
     }
 
     std::filesystem::path m_directory;
@@ -450,4 +479,136 @@ TEST_F(SceneDataTest, AHandleSetInCodeIsSetAsItIs)
 
     ASSERT_NE(lever, nullptr);
     EXPECT_EQ(lever->GetTarget(), gate);
+}
+
+// --- Resolving References ---
+
+TEST_F(SceneDataTest, AReferenceFindsTheEntityWithItsName)
+{
+    SceneData data(WriteDocument("[SceneTestGate]\nName = gate\n\n[SceneTestLever]\nTarget = gate\n"));
+    Scene scene;
+
+    std::string problems = InstantiateAndFlush(scene, data);
+
+    SceneTestGate *gate = scene.GetFirstEntityOfType<SceneTestGate>();
+    SceneTestLever *lever = scene.GetFirstEntityOfType<SceneTestLever>();
+    ASSERT_NE(gate, nullptr);
+    ASSERT_NE(lever, nullptr);
+    EXPECT_EQ(lever->GetTarget(), gate);
+    EXPECT_TRUE(problems.empty()) << problems;
+}
+
+TEST_F(SceneDataTest, AMissingNameIsReportedAndLeavesTheReferenceEmpty)
+{
+    std::string path = WriteDocument("[SceneTestLever]\nTarget = nowhere\n");
+    SceneData data(path);
+    Scene scene;
+
+    std::string problems = InstantiateAndFlush(scene, data);
+
+    SceneTestLever *lever = scene.GetFirstEntityOfType<SceneTestLever>();
+    ASSERT_NE(lever, nullptr);
+    EXPECT_EQ(lever->GetTarget(), nullptr);
+    EXPECT_NE(problems.find(path + ":2: no entity named 'nowhere'"), std::string::npos) << problems;
+}
+
+TEST_F(SceneDataTest, ANameUsedTwiceIsReportedAndReferencesFindTheFirst)
+{
+    std::string path = WriteDocument(
+        "[SceneTestGate]\nName = gate\n\n"
+        "[SceneTestGate]\nName = gate\n\n"
+        "[SceneTestLever]\nTarget = gate\n");
+    SceneData data(path);
+    Scene scene;
+
+    std::string problems = InstantiateAndFlush(scene, data);
+
+    std::vector<SceneTestGate *> gates = scene.GetAllEntitiesOfType<SceneTestGate>();
+    SceneTestLever *lever = scene.GetFirstEntityOfType<SceneTestLever>();
+    ASSERT_EQ(gates.size(), 2u);
+    ASSERT_NE(lever, nullptr);
+    EXPECT_EQ(lever->GetTarget(), gates[0]);
+    EXPECT_NE(problems.find(path + ":4: another entity is already named 'gate'"), std::string::npos) << problems;
+}
+
+TEST_F(SceneDataTest, ANameOfTheWrongKindIsReportedAndLeavesTheReferenceEmpty)
+{
+    std::string path = WriteDocument("[SceneTestEntity]\nName = gate\n\n[SceneTestLever]\nTarget = gate\n");
+    SceneData data(path);
+    Scene scene;
+
+    std::string problems = InstantiateAndFlush(scene, data);
+
+    SceneTestLever *lever = scene.GetFirstEntityOfType<SceneTestLever>();
+    ASSERT_NE(lever, nullptr);
+    EXPECT_EQ(lever->GetTarget(), nullptr);
+    EXPECT_NE(problems.find(path + ":5: 'gate' is the wrong kind of entity for SceneTestLever::Target"),
+              std::string::npos) << problems;
+}
+
+TEST_F(SceneDataTest, AListKeepsTheEntitiesItFoundWhenANameIsMissing)
+{
+    std::string path = WriteDocument(
+        "[SceneTestGate]\nName = gateA\n\n"
+        "[SceneTestGate]\nName = gateB\n\n"
+        "[SceneTestLever]\nTargets = gateA, ghost, gateB\n");
+    SceneData data(path);
+    Scene scene;
+
+    std::string problems = InstantiateAndFlush(scene, data);
+
+    std::vector<SceneTestGate *> gates = scene.GetAllEntitiesOfType<SceneTestGate>();
+    SceneTestLever *lever = scene.GetFirstEntityOfType<SceneTestLever>();
+    ASSERT_EQ(gates.size(), 2u);
+    ASSERT_NE(lever, nullptr);
+    ASSERT_EQ(lever->GetTargets().size(), 2u);
+    EXPECT_EQ(lever->GetTargets()[0].Get(), gates[0]);
+    EXPECT_EQ(lever->GetTargets()[1].Get(), gates[1]);
+    EXPECT_NE(problems.find(path + ":8: no entity named 'ghost'"), std::string::npos) << problems;
+}
+
+TEST_F(SceneDataTest, AReferenceCanAskForAnInterface)
+{
+    SceneData data(WriteDocument("[SceneTestGate]\nName = gate\n\n[SceneTestLever]\nSwitch = gate\n"));
+    Scene scene;
+
+    InstantiateAndFlush(scene, data);
+
+    SceneTestGate *gate = scene.GetFirstEntityOfType<SceneTestGate>();
+    SceneTestLever *lever = scene.GetFirstEntityOfType<SceneTestLever>();
+    ASSERT_NE(gate, nullptr);
+    ASSERT_NE(lever, nullptr);
+    EXPECT_EQ(lever->GetSwitch(), gate);
+}
+
+TEST_F(SceneDataTest, AReferenceIsSetBeforeItsEntityInitializes)
+{
+    SceneData data(WriteDocument("[SceneTestLever]\nTarget = gate\n\n[SceneTestGate]\nName = gate\n"));
+    Scene scene;
+
+    InstantiateAndFlush(scene, data);
+
+    SceneTestLever *lever = scene.GetFirstEntityOfType<SceneTestLever>();
+    ASSERT_NE(lever, nullptr);
+    EXPECT_TRUE(lever->HadTargetAtInitialize());
+}
+
+TEST_F(SceneDataTest, TwoDocumentsInstantiatedInOneFrameReachEachOther)
+{
+    SceneData first(WriteDocument(
+        "[SceneTestGate]\nName = firstGate\n\n[SceneTestLever]\nTarget = secondGate\n", "first.scene"));
+    SceneData second(WriteDocument(
+        "[SceneTestGate]\nName = secondGate\n\n[SceneTestLever]\nTarget = firstGate\n", "second.scene"));
+    Scene scene;
+
+    InstantiateAll(scene, first);
+    InstantiateAll(scene, second);
+    scene.Update(0.0f);
+
+    std::vector<SceneTestGate *> gates = scene.GetAllEntitiesOfType<SceneTestGate>();
+    std::vector<SceneTestLever *> levers = scene.GetAllEntitiesOfType<SceneTestLever>();
+    ASSERT_EQ(gates.size(), 2u);
+    ASSERT_EQ(levers.size(), 2u);
+    EXPECT_EQ(levers[0]->GetTarget(), gates[1]);
+    EXPECT_EQ(levers[1]->GetTarget(), gates[0]);
 }
