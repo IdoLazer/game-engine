@@ -71,7 +71,7 @@ tests/                                  # Google Test suite
 ├── PropertyParsingTest.cpp             # Text → property value parsing tests
 ├── TypeRegistryTest.cpp                # Type registration, property lookup and parsing tests
 ├── Camera2DTest.cpp                    # Camera world, screen and OpenGL conversion tests
-├── SceneDataTest.cpp                   # Scene document parsing and entity building tests
+├── SceneDataTest.cpp                   # Scene document parsing, entity building, names and references tests
 ├── TextEntityTest.cpp                  # TextEntity screen and world position tests
 └── EntityHandleTest.cpp                # Entity handle lifetime, equality and interface tests
 ```
@@ -227,7 +227,7 @@ Waypoints = |
 3, 4
 ```
 
-Types with no specialization, such as pointers to other entities, stay assigned in code.
+An `EntityHandle<T>` property, or a `std::vector` of them, takes the names of the entities it refers to, and the scene turns them into handles (see [Names and References](#names-and-references)). Types with no text form, such as raw pointers, stay assigned in code.
 
 ## Scene Documents
 
@@ -257,6 +257,34 @@ for (const auto& info : data->GetEntities())
 ```
 
 A value of `|` starts a block value, running until a blank line, the next `[`, or end of file — for multi-line values such as a tile grid or a vector. Unknown types, unregistered properties, and values that don't parse are reported as `file:line: message` and skipped.
+
+### Names and References
+
+Any entity can have a `Name`, unique in its scene. A property registered as an `EntityHandle<T>` refers to an entity by that name, and a `std::vector` of handles names several on one line, separated by commas. `T` can be a class or an interface:
+
+```cpp
+BEGIN_TYPE_REGISTER(Lever)
+    REGISTER_PROPERTY(EntityHandle<ISwitchable>, Target, &Lever::m_target)
+    REGISTER_PROPERTY(std::vector<EntityHandle<Lift>>, Lifts, &Lever::m_lifts)
+END_TYPE_REGISTER()
+```
+
+```text
+[Lever]
+Target = gate
+Lifts = liftA, liftB
+
+[Gate]
+Name = gate
+
+[Lift]
+Name = liftA
+
+[Lift]
+Name = liftB
+```
+
+The scene sets references when new entities flush, at the start of its next update and before any of them runs `Initialize`, looking each name up among every entity in the scene. So a reference can name an entity further down its document, or in another document instantiated before that update. A name no entity has, or one belonging to the wrong kind of entity, leaves the reference empty, and a list keeps the entities it found. A second entity with a name already taken is reported at its section, and references find the first. Each is reported as `file:line: message`. Code can still set any handle, directly or through a `PropertyMap`.
 
 ## Building
 

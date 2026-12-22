@@ -96,8 +96,8 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 
 ### Per-entity properties → Full scene serialization
 
-**Current:** Entities are instantiated from `EntityInfo` structs (type name + property map) defined in code. Properties are set via the TypeRegistry's `std::any`-based setters. There is no file format, no hierarchy, and no save/load API.  
-**Concern:** All "data" still lives in C++ constants (e.g. `CHESS_PIECES_DATA`). Adding a new entity means recompiling. Parent–child relationships and cross-references (e.g. "this entity points at that entity") aren't handled.  
+**Current:** Entities are instantiated from `EntityInfo` structs (type name + property map), defined in code or read from a scene document by `SceneData`. Properties are set via the TypeRegistry's `std::any`-based setters, and a document's references to other entities are resolved by name. There is no hierarchy and no save/load API.  
+**Concern:** All "data" still lives in C++ constants (e.g. `CHESS_PIECES_DATA`). Adding a new entity means recompiling. Parent–child relationships aren't handled.  
 **Future:** A hierarchical scene serialization system — load/save an entire scene to a file (JSON, YAML, or custom binary). Entities reference each other by ID. The TypeRegistry provides the reflection needed to serialize any registered property. Editor tooling can produce scene files.  
 **When:** When we want a level editor, runtime scene loading, or game saves.
 
