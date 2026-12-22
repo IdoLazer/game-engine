@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <any>
 #include "../Entity/Entity.h"
+#include "../Types/PropertyParsing.h"
 #include "../Types/TypeRegistry.h"
 
 namespace Engine
@@ -19,12 +20,27 @@ namespace Engine
         {
             std::string typeName;
             PropertyMap properties;
+
+            // Where its section starts, when it was read from a scene document.
+            std::string sourceName;
+            int line{0};
+        };
+
+    private:
+        // A reference read from a document, held back with the entity it belongs to.
+        struct HeldReference
+        {
+            Entity *entity{nullptr};
+            std::string typeName;
+            std::string propertyName;
+            UnresolvedReference reference;
         };
 
     // --- Fields ---
     private:
         std::vector<std::unique_ptr<Entity>> m_entities;
         std::vector<std::unique_ptr<Entity>> m_pendingEntities;
+        std::vector<HeldReference> m_heldReferences;
 
     // --- Constructors & Destructors ---
     public:
@@ -49,6 +65,7 @@ namespace Engine
         Entity *Instantiate(const std::string &typeName);
 
         // Data-driven — creates by type name and sets properties from a map (e.g. from a scene file).
+        // An UnresolvedReference is held back with the entity instead of set.
         Entity *Instantiate(const EntityInfo &info);
 
     // --- Entity Retrieval ---
