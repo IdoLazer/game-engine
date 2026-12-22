@@ -88,6 +88,20 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 **Future:** Add a `Preload()` or batch-load API that populates the cache upfront.  
 **When:** When load hitches become noticeable (unlikely for small 2D games, more relevant with large textures or audio).
 
+### Refresh is manual - no file watching
+
+**Current:** `ResourceManager::Load<T>(path, CacheMode::Refresh)` re-reads a resource only when a caller explicitly asks. Nothing notices that a file on disk changed.
+**Concern:** Every iteration loop has to route through something that knows to pass `Refresh`. Editing an asset while the game runs does nothing until that code path happens to run again.
+**Future:** Watch the asset directory (`ReadDirectoryChangesW` on Windows, or poll `last_write_time`) and refresh the affected resources automatically. The `Reload()` contract already preserves object identity, so nothing holding a resource pointer needs to know it happened.
+**When:** When manually triggering a refresh becomes the annoying part of iterating on art or level data.
+
+### Asset paths are relative to the executable
+
+**Current:** `ResourceManager` resolves asset paths against an explicit asset root - the executable's directory, or the game's source directory in Debug. Assets are loose files copied next to the exe.
+**Concern:** Loose files mean a shipped game's assets are readable and editable, and every load is a separate file open. There is also no way to load an asset from anywhere but the one root.
+**Future:** A virtual file system: mount several roots (a pack file, a patch directory, the loose source tree) and resolve through them in order. `ResourceManager`'s asset root is the single seam this would replace.
+**When:** When we ship a build to someone else, or need to override assets without replacing them.
+
 ---
 
 ## Text Rendering
@@ -129,24 +143,6 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 **Current:** Every section of a scene document is an entity.  
 **Future:** A section read through the type registry like an entity's properties but never instantiated, such as a settings section for the window size, read into `GameContext` (the engine service that will keep what outlives a level).  
 **When:** Once something needs one.
-
----
-
-## Resource System
-
-### Refresh is manual - no file watching
-
-**Current:** `ResourceManager::Load<T>(path, CacheMode::Refresh)` re-reads a resource only when a caller explicitly asks. Nothing notices that a file on disk changed.
-**Concern:** Every iteration loop has to route through something that knows to pass `Refresh`. Editing an asset while the game runs does nothing until that code path happens to run again.
-**Future:** Watch the asset directory (`ReadDirectoryChangesW` on Windows, or poll `last_write_time`) and refresh the affected resources automatically. The `Reload()` contract already preserves object identity, so nothing holding a resource pointer needs to know it happened.
-**When:** When manually triggering a refresh becomes the annoying part of iterating on art or level data.
-
-### Asset paths are relative to the executable
-
-**Current:** `ResourceManager` resolves asset paths against an explicit asset root - the executable's directory, or the game's source directory in Debug. Assets are loose files copied next to the exe.
-**Concern:** Loose files mean a shipped game's assets are readable and editable, and every load is a separate file open. There is also no way to load an asset from anywhere but the one root.
-**Future:** A virtual file system: mount several roots (a pack file, a patch directory, the loose source tree) and resolve through them in order. `ResourceManager`'s asset root is the single seam this would replace.
-**When:** When we ship a build to someone else, or need to override assets without replacing them.
 
 ---
 
