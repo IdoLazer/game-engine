@@ -121,4 +121,21 @@ namespace Engine
 
         return Color(components[0], components[1], components[2], components[3]);
     }
+
+    std::optional<std::vector<std::string>> ParseReferenceNames(std::string_view text)
+    {
+        std::vector<std::string> names;
+        if (Trim(text).empty())
+            return names;
+
+        for (std::string_view name : SplitOnCommas(text))
+        {
+            if (name.empty())
+                return std::nullopt;
+
+            names.emplace_back(name);
+        }
+
+        return names;
+    }
 }

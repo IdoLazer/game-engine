@@ -29,7 +29,14 @@ namespace Engine
         if (!entity)
             return nullptr;
 
-        TypeRegistry::Get().SetProperties(entity, info.typeName, info.properties);
+        for (const auto &[propertyName, value] : info.properties)
+        {
+            if (const auto *reference = std::any_cast<UnresolvedReference>(&value))
+                m_heldReferences.push_back(HeldReference{entity, info.typeName, propertyName, *reference});
+            else
+                TypeRegistry::Get().SetProperty(entity, info.typeName, propertyName, value);
+        }
+
         return entity;
     }
 
@@ -78,6 +85,7 @@ namespace Engine
             entity->Destroy();
         }
         m_pendingEntities.clear();
+        m_heldReferences.clear();
     }
 
     // --- Internal ---

@@ -2,6 +2,7 @@
 #include "Core/Scene.h"
 #include "Core/SceneData.h"
 #include "Entity/Entity.h"
+#include "Entity/EntityHandle.h"
 #include "IO/FileSystem.h"
 #include "Types/PropertyParsing.h"
 #include "Types/TypeRegistrationMacros.h"
@@ -71,6 +72,32 @@ BEGIN_TYPE_REGISTER(SceneTestEntity)
     REGISTER_PROPERTY(TestRows, Rows, &SceneTestEntity::m_rows)
     REGISTER_PROPERTY(std::vector<Vec2>, Waypoints, &SceneTestEntity::m_waypoints)
     REGISTER_PROPERTY(Engine::Entity *, Target, &SceneTestEntity::m_target)
+END_TYPE_REGISTER()
+
+class SceneTestGate : public Engine::Entity
+{
+    DECLARE_TYPE(SceneTestGate, Entity)
+};
+
+BEGIN_TYPE_REGISTER(SceneTestGate)
+END_TYPE_REGISTER()
+
+// Refers to gates by the names their documents give them.
+class SceneTestLever : public Engine::Entity
+{
+    DECLARE_TYPE(SceneTestLever, Entity)
+
+    EntityHandle<SceneTestGate> m_target;
+    std::vector<EntityHandle<SceneTestGate>> m_targets;
+
+public:
+    SceneTestGate *GetTarget() const { return m_target.Get(); }
+    const std::vector<EntityHandle<SceneTestGate>> &GetTargets() const { return m_targets; }
+};
+
+BEGIN_TYPE_REGISTER(SceneTestLever)
+    REGISTER_PROPERTY(EntityHandle<SceneTestGate>, Target, &SceneTestLever::m_target)
+    REGISTER_PROPERTY(std::vector<EntityHandle<SceneTestGate>>, Targets, &SceneTestLever::m_targets)
 END_TYPE_REGISTER()
 
 namespace
@@ -379,4 +406,48 @@ TEST_F(SceneDataTest, ANameInTheDocumentReachesGetName)
 
     ASSERT_NE(entity, nullptr);
     EXPECT_EQ(entity->GetName(), "gate");
+}
+
+// --- References ---
+
+TEST_F(SceneDataTest, AReferenceKeepsItsNameAndWhereItWasWritten)
+{
+    std::string path = WriteDocument("// a lever\n[SceneTestLever]\nTarget = gate\n");
+    SceneData data(path);
+    ASSERT_EQ(data.GetEntities().size(), 1u);
+
+    const Scene::EntityInfo &info = data.GetEntities()[0];
+    EXPECT_EQ(info.sourceName, path);
+    EXPECT_EQ(info.line, 2);
+
+    const auto &reference = std::any_cast<const UnresolvedReference &>(info.properties.at("Target"));
+    EXPECT_EQ(reference.names, std::vector<std::string>{"gate"});
+    EXPECT_EQ(reference.sourceName, path);
+    EXPECT_EQ(reference.line, 3);
+}
+
+TEST_F(SceneDataTest, AListOfReferencesKeepsEveryNameAndWhereTheyWereWritten)
+{
+    std::string path = WriteDocument("[SceneTestLever]\nTargets = liftA, liftB\n");
+    SceneData data(path);
+    ASSERT_EQ(data.GetEntities().size(), 1u);
+
+    const auto &reference = std::any_cast<const UnresolvedReference &>(data.GetEntities()[0].properties.at("Targets"));
+    std::vector<std::string> expected = {"liftA", "liftB"};
+    EXPECT_EQ(reference.names, expected);
+    EXPECT_EQ(reference.sourceName, path);
+    EXPECT_EQ(reference.line, 2);
+}
+
+TEST_F(SceneDataTest, AHandleSetInCodeIsSetAsItIs)
+{
+    Scene scene;
+    SceneTestGate *gate = scene.Instantiate<SceneTestGate>();
+    Scene::EntityInfo info{"SceneTestLever", PropertyMap{{"Target", EntityHandle<SceneTestGate>(gate)}}};
+
+    auto *lever = dynamic_cast<SceneTestLever *>(scene.Instantiate(info));
+    scene.Update(0.0f);
+
+    ASSERT_NE(lever, nullptr);
+    EXPECT_EQ(lever->GetTarget(), gate);
 }
