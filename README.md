@@ -170,6 +170,8 @@ auto* player = GetScene()->Instantiate<Player>();   // compile-time type
 auto* entity = GetScene()->Instantiate("GridTile");  // runtime type name
 ```
 
+The scene owns every entity it creates, and entities can't be copied.
+
 ### Entity Handles
 
 An entity that keeps track of another one holds an `EntityHandle` rather than a raw pointer. The handle reads empty from the moment the scene destroys its entity, so it never leads to one that's gone:
