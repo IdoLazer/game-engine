@@ -12,7 +12,7 @@ private:
     Engine::Vec2 m_direction{};
     int m_initialTailLength{0};
     float m_moveSpeed{0.0f};
-    std::vector<Engine::GridTile> m_tailSegments;
+    std::vector<Engine::Vec2> m_tailGridPositions;
     Engine::Timer m_moveTimer;
     bool m_updateMoveThisFrame{false};
     bool m_growTailOnNextMove{false};
@@ -32,7 +32,7 @@ public:
 
 // --- Accessors ---
 public:
-    const std::vector<Engine::GridTile> &GetTailSegments() const;
+    const std::vector<Engine::Vec2> &GetTailGridPositions() const;
     Engine::Vec2 GetDirection() const;
     void SetDirection(const Engine::Vec2 &dir) override;
     void SetInputHandler(class MovementInputHandler *handler);

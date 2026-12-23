@@ -30,6 +30,9 @@ namespace Engine
     public:
         Entity() = default;
         virtual ~Entity() = default;
+        // A copy would share the lifetime token, so handles to the original wouldn't read empty once it's destroyed.
+        Entity(const Entity &) = delete;
+        Entity &operator=(const Entity &) = delete;
 
     // --- Lifecycle ---
     public:
