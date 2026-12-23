@@ -157,9 +157,9 @@ bool Snake::IsValidFoodPosition(const Vec2 &position) const
     if (position == m_player->GetGridPosition())
         return false;
 
-    for (const GridTile &segment : m_player->GetTailSegments())
+    for (const Vec2 &tailGridPosition : m_player->GetTailGridPositions())
     {
-        if (position == segment.GetGridPosition())
+        if (position == tailGridPosition)
             return false;
     }
 
