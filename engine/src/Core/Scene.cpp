@@ -60,16 +60,23 @@ namespace Engine
     void Scene::Destroy(Entity *entity)
     {
         entity->m_pendingDestroy = true;
+        entity->m_lifetimeToken.reset();
     }
 
     void Scene::Clear()
     {
         for (auto &entity : m_entities)
+        {
+            entity->m_lifetimeToken.reset();
             entity->Destroy();
+        }
         m_entities.clear();
 
         for (auto &entity : m_pendingEntities)
+        {
+            entity->m_lifetimeToken.reset();
             entity->Destroy();
+        }
         m_pendingEntities.clear();
     }
 

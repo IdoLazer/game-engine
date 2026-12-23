@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include "../Math/Vec2.h"
 #include "../Graphics/Color.h"
 #include "../Types/TypeRegistrationMacros.h"
@@ -13,6 +14,8 @@ namespace Engine
     class Entity
     {
         friend class Scene;
+        template <typename T>
+        friend class EntityHandle;
         DECLARE_TYPE_NO_BASE(Entity)
 
     // --- Fields ---
@@ -25,6 +28,9 @@ namespace Engine
     public:
         Entity() = default;
         virtual ~Entity() = default;
+        // A copy would share the lifetime token, so handles to the original wouldn't read empty once it's destroyed.
+        Entity(const Entity &) = delete;
+        Entity &operator=(const Entity &) = delete;
 
     // --- Lifecycle ---
     public:
@@ -48,9 +54,13 @@ namespace Engine
         Scene *GetScene() const;
 
     private:
+        struct LifetimeToken {};
+
         void SetScene(Scene *scene);
         Scene *m_scene{nullptr};
         bool m_initialized{false};
         bool m_pendingDestroy{false};
+        // Handles watch this token; the scene releases it when it destroys the entity.
+        std::shared_ptr<LifetimeToken> m_lifetimeToken{std::make_shared<LifetimeToken>()};
     };
 }

@@ -46,6 +46,7 @@
 
 // Entity System
 #include "Entity/Entity.h"
+#include "Entity/EntityHandle.h"
 #include "Entity/Tile.h"
 #include "Entity/TextEntity.h"
 #include "Entity/GridEntity.h"
