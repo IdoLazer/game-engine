@@ -53,6 +53,21 @@ BEGIN_TYPE_REGISTER(RegistryTestChild)
     REGISTER_PROPERTY(float, Extra, &RegistryTestChild::m_extra)
 END_TYPE_REGISTER()
 
+// Registers a Name of its own, the way a game class may, beside the one every entity has.
+class RegistryTestNamed : public Engine::Entity
+{
+    DECLARE_TYPE(RegistryTestNamed, Entity)
+
+    std::string m_name;
+
+public:
+    const std::string &GetName() const { return m_name; }
+};
+
+BEGIN_TYPE_REGISTER(RegistryTestNamed)
+    REGISTER_PROPERTY(std::string, Name, &RegistryTestNamed::m_name)
+END_TYPE_REGISTER()
+
 namespace
 {
     TypeRegistry &Registry() { return TypeRegistry::Get(); }
@@ -80,6 +95,16 @@ TEST(TypeRegistryTest, HasPropertyFindsInheritedProperties)
 {
     EXPECT_TRUE(Registry().HasProperty("RegistryTestChild", "Extra"));
     EXPECT_TRUE(Registry().HasProperty("RegistryTestChild", "Speed"));
+}
+
+TEST(TypeRegistryTest, AClassCanHideEntitysNameWithItsOwn)
+{
+    RegistryTestNamed entity;
+
+    Registry().SetProperty(&entity, "RegistryTestNamed", "Name", std::any(std::string("spawn")));
+
+    EXPECT_EQ(entity.GetName(), "spawn");
+    EXPECT_EQ(static_cast<const Entity &>(entity).GetName(), "");
 }
 
 // --- ParseProperty ---

@@ -6,6 +6,7 @@ namespace Engine
     // --- Type Registration ---
 
     BEGIN_TYPE_REGISTER(Entity)
+        REGISTER_PROPERTY(std::string, Name, &Entity::m_name)
         REGISTER_PROPERTY(Vec2, WorldPosition, &Entity::m_worldPosition)
         REGISTER_PROPERTY(Vec2, WorldSize, &Entity::m_worldSize)
         REGISTER_PROPERTY(Color, Color, &Entity::m_color)

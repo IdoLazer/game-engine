@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "Entity/EntityHandle.h"
 #include "Types/PropertyParsing.h"
 
 using namespace Engine;
@@ -160,6 +161,52 @@ TEST(PropertyParsing, AnEmptyValueIsAnEmptyVector)
 TEST(PropertyParsing, RejectsAVectorWithAnElementThatDoesNotParse)
 {
     EXPECT_FALSE(PropertyParser<std::vector<int>>::Parse("1\ntwo\n3").has_value());
+}
+
+// --- References ---
+
+static_assert(ReferenceProperty<EntityHandle<Entity>>);
+static_assert(ReferenceProperty<std::vector<EntityHandle<Entity>>>);
+static_assert(!ReferenceProperty<Entity *>);
+static_assert(!ReferenceProperty<std::string>);
+
+namespace
+{
+    using HandleParser = ReferenceParser<EntityHandle<Entity>>;
+    using HandleListParser = ReferenceParser<std::vector<EntityHandle<Entity>>>;
+}
+
+TEST(PropertyParsing, AReferenceNamesExactlyOneEntity)
+{
+    std::optional<UnresolvedReference> reference = HandleParser::Parse("  gate  ");
+    ASSERT_TRUE(reference.has_value());
+    EXPECT_EQ(reference->names, std::vector<std::string>{"gate"});
+
+    EXPECT_FALSE(HandleParser::Parse("liftA, liftB").has_value());
+    EXPECT_FALSE(HandleParser::Parse("").has_value());
+}
+
+TEST(PropertyParsing, AListOfReferencesNamesItsEntitiesOnOneLine)
+{
+    std::optional<UnresolvedReference> reference = HandleListParser::Parse("liftA,liftB");
+
+    ASSERT_TRUE(reference.has_value());
+    std::vector<std::string> expected = {"liftA", "liftB"};
+    EXPECT_EQ(reference->names, expected);
+}
+
+TEST(PropertyParsing, AnEmptyListOfReferencesNamesNoEntities)
+{
+    std::optional<UnresolvedReference> reference = HandleListParser::Parse("");
+
+    ASSERT_TRUE(reference.has_value());
+    EXPECT_TRUE(reference->names.empty());
+}
+
+TEST(PropertyParsing, RejectsAListOfReferencesWithABlankName)
+{
+    EXPECT_FALSE(HandleListParser::Parse("liftA, , liftB").has_value());
+    EXPECT_FALSE(HandleListParser::Parse("liftA,").has_value());
 }
 
 // --- MakePropertyParser ---
