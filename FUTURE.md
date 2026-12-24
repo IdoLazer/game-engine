@@ -47,12 +47,6 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 **Future:** An entity holds a parent handle and a position relative to its parent, and its world position follows the parent's. It came up twice: for whatever copies a body's position, where the camera isn't a plain offset since it stops at the level's edges, and for the latched falcon, which follows its target in its own update instead. To settle when it's built: where the position relative to the parent lives once components exist; what destroying a parent does to its children, since engines destroy them but a latched falcon has to return; and whether physics moves a parent's children inside its step, so a solid child pushes and carries as part of its parent's move. Seen in Unity's transform parents, Godot's node tree, Unreal's attachment and Source's `SetParent`.  
 **When:** When something that follows another entity has to be in place during the physics step, such as a solid others stand on or a trigger riding a mover; when a third entity follows another by a plain offset; or when a target that moves itself in its update leaves its follower a frame behind.
 
-### Renaming three classes
-
-**Current:** `TextEntity`, Chess's `CursorEntity` and `GridCoordinateSystem` break the naming rule: entities are plain nouns, and only a class that works across many entities ends in `System`.  
-**Future:** They become `Label`, `Cursor` and `Grid`.  
-**When:** Each when its files next change for another reason, since the code style doesn't refactor for style alone; `GridCoordinateSystem` once the old `Grid` is gone.
-
 ### Entity lifecycle events
 
 **Current:** Entities have `Initialize()`, `Update()`, `Render()`, `Destroy()`. There are no events for `OnCreated`, `OnDestroyed`, `OnEnabled`, etc.  
