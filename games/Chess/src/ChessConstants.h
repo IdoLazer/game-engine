@@ -52,7 +52,7 @@ namespace ChessConstants
     const Engine::Vec2 DIRECTION_SW{-1, -1};
 
     // Cursor
-    static constexpr float CURSOR_RADIUS = 0.08f;
+    static constexpr float CURSOR_RADIUS = 0.1f;
 
     // Castling
     static constexpr int KING_COLUMN = 4;
@@ -112,7 +112,7 @@ namespace ChessConstants
 
     // --- UI ---
 
-    static constexpr float LABEL_CHAR_HEIGHT = 0.24f;
+    static constexpr float LABEL_CHAR_HEIGHT = 0.3f;
     const std::string FONT_PATH = "assets/font.png";
     const std::string TURN_LABEL_TEXT = "White's Turn";
 
@@ -130,10 +130,10 @@ namespace ChessConstants
     static const EntityInfo GAME_OVER_LABEL_DATA = {
         "TextEntity", PropertyMap{
             {"FontPath", std::string("assets/font.png")},
-            {"CharHeight", 0.4f},
+            {"CharHeight", 0.5f},
             {"Color", Engine::Color::Red},
             {"BackgroundColor", Engine::Color::Black},
-            {"WorldPosition", Engine::Vec2(-2.4f, 0.0f)}
+            {"WorldPosition", Engine::Vec2(-3.0f, 0.0f)}
         }
     };
 }
