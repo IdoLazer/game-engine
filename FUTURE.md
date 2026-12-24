@@ -13,7 +13,7 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 
 **Current:** Renderer2D, Keyboard, Mouse, and ResourceManager are all static classes with `Initialize()`/`Shutdown()` lifecycles managed by Application.  
 **Concern:** Each new subsystem adds another static class. At ~8-10 subsystems, initialization order, shutdown order, and inter-dependencies become hard to reason about.  
-**Future:** Consolidate into a service locator, a world/context object, or an ECS world that owns all systems. Engines like Godot use singletons with an explicit registry; Unreal uses a `UWorld` that owns subsystems.  
+**Future:** Consolidate into a service locator or a world/context object. Engines like Godot use singletons with an explicit registry; Unreal uses a `UWorld` that owns subsystems.  
 **When:** When the static subsystem count starts causing pain — probably around the time we add audio, physics, or networking.
 
 ### Immediate-mode OpenGL → Modern pipeline
@@ -23,12 +23,29 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 **Future:** Move to a modern OpenGL pipeline (VAO/VBO, shaders, batched rendering). This is a large change — essentially a full renderer rewrite.  
 **When:** When we start a 3D project or need real rendering performance. The current approach is fine for 2D learning projects.
 
-### Entity model → ECS
+### Revisiting the entity model
 
-**Current:** Classical OOP entity hierarchy (Entity → GridEntity → ChessPiece → Pawn). Entities own their data and behavior.  
-**Concern:** Deep inheritance hierarchies become brittle. Adding cross-cutting features (e.g., "anything with health can take damage") requires multiple inheritance or awkward mixins.  
-**Future:** Migrate to an Entity-Component-System where entities are IDs, components are plain data, and systems operate on component queries. The `Sprite` class is designed as a stepping stone toward a `SpriteComponent`.  
-**When:** When the current model starts causing real friction — likely when a game needs many entity types sharing partial behaviors.
+**Current:** Entities are classes with their own logic. Behaviour several kinds of entity share is a plain component the entity holds as a member and hands out through an interface, and work across many entities is a system the scene owns. ECS is not a goal.  
+**Future:** An engine component system, where documents compose behaviour (`GetComponent<T>`, components declared in documents, the engine updating components).  
+**When:** After the platformer's vertical slice, if new combinations of parts keep forcing new classes.
+
+### A render system
+
+**Current:** Entities draw themselves, and the platformer's highlight system draws highlights after them.  
+**Future:** A render system over render components, with `Renderer2D` as the drawing service under it, which takes in the highlight system's drawing.  
+**When:** With sprites and animations.
+
+### Declaring systems in documents
+
+**Current:** A game adds its systems in code, before its entities.  
+**Future:** Documents declare them.  
+**When:** Not set; it goes with the entity model's revisit.
+
+### Entity childing
+
+**Current:** An entity has no parent, so one that follows another sets its own position in its update.  
+**Future:** An entity holds a parent handle and a position relative to its parent, and its world position follows the parent's. It came up twice: for whatever copies a body's position, where the camera isn't a plain offset since it stops at the level's edges, and for the latched falcon, which follows its target in its own update instead. To settle when it's built: where the position relative to the parent lives once components exist; what destroying a parent does to its children, since engines destroy them but a latched falcon has to return; and whether physics moves a parent's children inside its step, so a solid child pushes and carries as part of its parent's move. Seen in Unity's transform parents, Godot's node tree, Unreal's attachment and Source's `SetParent`.  
+**When:** When something that follows another entity has to be in place during the physics step, such as a solid others stand on or a trigger riding a mover; when a third entity follows another by a plain offset; or when a target that moves itself in its update leaves its follower a frame behind.
 
 ### Entity lifecycle events
 
@@ -64,6 +81,20 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 **Current:** `ResourceManager::Load<T>()` loads on first access and caches. There's no way to pre-load resources before they're needed (e.g., during a loading screen).  
 **Future:** Add a `Preload()` or batch-load API that populates the cache upfront.  
 **When:** When load hitches become noticeable (unlikely for small 2D games, more relevant with large textures or audio).
+
+### Refresh is manual - no file watching
+
+**Current:** `ResourceManager::Load<T>(path, CacheMode::Refresh)` re-reads a resource only when a caller explicitly asks. Nothing notices that a file on disk changed.
+**Concern:** Every iteration loop has to route through something that knows to pass `Refresh`. Editing an asset while the game runs does nothing until that code path happens to run again.
+**Future:** Watch the asset directory (`ReadDirectoryChangesW` on Windows, or poll `last_write_time`) and refresh the affected resources automatically. The `Reload()` contract already preserves object identity, so nothing holding a resource pointer needs to know it happened.
+**When:** When manually triggering a refresh becomes the annoying part of iterating on art or level data.
+
+### Asset paths are relative to the executable
+
+**Current:** `ResourceManager` resolves asset paths against an explicit asset root - the executable's directory, or the game's source directory in Debug. Assets are loose files copied next to the exe.
+**Concern:** Loose files mean a shipped game's assets are readable and editable, and every load is a separate file open. There is also no way to load an asset from anywhere but the one root.
+**Future:** A virtual file system: mount several roots (a pack file, a patch directory, the loose source tree) and resolve through them in order. `ResourceManager`'s asset root is the single seam this would replace.
+**When:** When we ship a build to someone else, or need to override assets without replacing them.
 
 ---
 
@@ -101,20 +132,32 @@ This file tracks architectural decisions where we deliberately chose a simpler a
 **Future:** A hierarchical scene serialization system — load/save an entire scene to a file (JSON, YAML, or custom binary). Entities reference each other by ID. The TypeRegistry provides the reflection needed to serialize any registered property. Editor tooling can produce scene files.  
 **When:** When we want a level editor, runtime scene loading, or game saves.
 
+### Data sections in documents
+
+**Current:** Every section of a scene document is an entity.  
+**Future:** A section read through the type registry like an entity's properties but never instantiated, such as a settings section for the window size, read into `GameContext` (the engine service that will keep what outlives a level).  
+**When:** Once something needs one.
+
 ---
 
-## Resource System
+## Physics
 
-### Refresh is manual - no file watching
+Physics is the platformer's for now, built on the `ido/platformer` branch until it moves to the engine.
 
-**Current:** `ResourceManager::Load<T>(path, CacheMode::Refresh)` re-reads a resource only when a caller explicitly asks. Nothing notices that a file on disk changed.
-**Concern:** Every iteration loop has to route through something that knows to pass `Refresh`. Editing an asset while the game runs does nothing until that code path happens to run again.
-**Future:** Watch the asset directory (`ReadDirectoryChangesW` on Windows, or poll `last_write_time`) and refresh the affected resources automatically. The `Reload()` contract already preserves object identity, so nothing holding a resource pointer needs to know it happened.
-**When:** When manually triggering a refresh becomes the annoying part of iterating on art or level data.
+### Exclusions on each collider over the layer table
 
-### Asset paths are relative to the executable
+**Current:** A collider has a layer, and one table says which layers meet, the same for every collider.  
+**Future:** Exclusions on each collider over that table, as Unity's `excludeLayers` and Unreal's per-component responses.  
+**When:** When a collider needs an exception its layer can't give it.
 
-**Current:** `ResourceManager` resolves asset paths against an explicit asset root - the executable's directory, or the game's source directory in Debug. Assets are loose files copied next to the exe.
-**Concern:** Loose files mean a shipped game's assets are readable and editable, and every load is a separate file open. There is also no way to load an asset from anywhere but the one root.
-**Future:** A virtual file system: mount several roots (a pack file, a patch directory, the loose source tree) and resolve through them in order. `ResourceManager`'s asset root is the single seam this would replace.
-**When:** When we ship a build to someone else, or need to override assets without replacing them.
+### A simulated body
+
+**Current:** Bodies are kinematic: a body's kind decides how it moves.  
+**Future:** A kind whose step comes from forces, picked by a new value of the enum a body's `Kind` property takes. It needs a fixed timestep, a solver or a library such as Box2D, and rules for how it meets actor and solid bodies; with a library, every collider also needs a copy in the library's world.  
+**When:** When a game needs a body moved by forces. A swinging rope doesn't; it's a constraint in a player state.
+
+### The actor kind's maximum speed
+
+**Current:** The actor kind has no maximum speed: a body with no movement code keeps a platform's speed in the air until it hits something, and slides along the floor forever after landing.  
+**Future:** A maximum speed for the actor kind.  
+**When:** Once a crate exists.
