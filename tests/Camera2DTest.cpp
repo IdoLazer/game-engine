@@ -8,12 +8,13 @@ class Camera2DTest : public ::testing::Test
 protected:
     void SetUp() override
     {
+        // The width follows the window's aspect ratio:
+        // 10 * 1200 / 800 = 15, so the view spans 15 by 10 units.
+        camera.SetWorldHeight(10.0f);
         camera.SetWindowSize(1200, 800);
     }
 
-    // The world height is given and the width follows the window's aspect ratio:
-    // 10 * 1200 / 800 = 15, so the view spans 15 by 10 units.
-    Camera2D camera{10.0f};
+    Camera2D camera;
 };
 
 // --- Default position ---

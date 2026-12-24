@@ -6,7 +6,7 @@ namespace Engine
 {
     // --- Fields ---
 
-    Camera2D Renderer2D::s_Camera(10.0f);
+    Camera2D Renderer2D::s_Camera;
 
     // --- Lifecycle ---
 

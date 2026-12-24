@@ -3,13 +3,6 @@
 
 namespace Engine
 {
-    // --- Constructors & Destructors ---
-
-    Camera2D::Camera2D(float worldHeight)
-        : m_worldHeight(worldHeight), m_worldWidth(0.0f), m_pixelWidth(0), m_pixelHeight(0)
-    {
-    }
-
     // --- Configuration ---
 
     void Camera2D::SetWindowSize(int pixelWidth, int pixelHeight)
