@@ -9,8 +9,7 @@ namespace Engine
     // A renderable textured quad. Combines a texture reference, a source
     // rectangle (for sprite sheets), and a tint color.
     //
-    // This is a data-oriented class meant to be stored on entities as a
-    // precursor to a future SpriteComponent in an ECS.
+    // This is a data-oriented class meant to be stored on entities.
     class Sprite
     {
     public:
