@@ -7,11 +7,9 @@ namespace Engine
     class Camera2D
     {
     public:
-        // --- Constructors & Destructors ---
-        Camera2D(float worldHeight = 10.0f);
-
         // --- Configuration ---
         void SetWindowSize(int pixelWidth, int pixelHeight);
+        void SetWorldHeight(float worldHeight);
         void SetWorldPosition(const Vec2 &position);
 
         // --- Coordinate Conversion ---
@@ -30,10 +28,10 @@ namespace Engine
 
     private:
         // --- Fields ---
-        float m_worldHeight;
-        float m_worldWidth;
-        int m_pixelWidth;
-        int m_pixelHeight;
+        float m_worldHeight{10.0f};
+        float m_worldWidth{0.0f};
+        int m_pixelWidth{0};
+        int m_pixelHeight{0};
         Vec2 m_worldPosition{}; // World point shown at the center of the screen
     };
 }

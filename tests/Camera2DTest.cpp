@@ -8,12 +8,13 @@ class Camera2DTest : public ::testing::Test
 protected:
     void SetUp() override
     {
+        // The width follows the window's aspect ratio:
+        // 10 * 1200 / 800 = 15, so the view spans 15 by 10 units.
+        camera.SetWorldHeight(10.0f);
         camera.SetWindowSize(1200, 800);
     }
 
-    // The world height is given and the width follows the window's aspect ratio:
-    // 10 * 1200 / 800 = 15, so the view spans 15 by 10 units.
-    Camera2D camera{10.0f};
+    Camera2D camera;
 };
 
 // --- Default position ---
@@ -80,4 +81,44 @@ TEST_F(Camera2DTest, WorldToScreenThenScreenToWorldReturnsTheOriginalPoint)
     Vec2 roundTrip = camera.ScreenToWorld(camera.WorldToScreen(original));
     EXPECT_NEAR(roundTrip.x, original.x, 1e-4f);
     EXPECT_NEAR(roundTrip.y, original.y, 1e-4f);
+}
+
+// --- SetWorldHeight ---
+
+TEST_F(Camera2DTest, WidthFollowsTheAspectRatioAfterTheHeightChanges)
+{
+    camera.SetWorldHeight(20.0f);
+
+    // 20 * 1200 / 800 = 30
+    EXPECT_FLOAT_EQ(camera.GetWorldHeight(), 20.0f);
+    EXPECT_FLOAT_EQ(camera.GetWorldWidth(), 30.0f);
+}
+
+TEST_F(Camera2DTest, ConversionsUseTheNewHeight)
+{
+    camera.SetWorldHeight(20.0f);
+
+    // Half the view is now 15 wide and 10 tall.
+    Vec2 openGL = camera.WorldToOpenGL(Vec2(15.0f, 10.0f));
+    EXPECT_FLOAT_EQ(openGL.x, 1.0f);
+    EXPECT_FLOAT_EQ(openGL.y, 1.0f);
+
+    Vec2 topLeft = camera.ScreenToWorld(Vec2(0.0f, 0.0f));
+    EXPECT_FLOAT_EQ(topLeft.x, -15.0f);
+    EXPECT_FLOAT_EQ(topLeft.y, 10.0f);
+
+    Vec2 screen = camera.WorldToScreen(Vec2(15.0f, -10.0f));
+    EXPECT_FLOAT_EQ(screen.x, 1200.0f);
+    EXPECT_FLOAT_EQ(screen.y, 800.0f);
+}
+
+TEST(Camera2DWithoutWindowSizeTest, HeightTakesEffectOnceTheWindowSizeIsSet)
+{
+    Camera2D camera;
+    camera.SetWorldHeight(20.0f);
+
+    camera.SetWindowSize(1200, 800);
+
+    EXPECT_FLOAT_EQ(camera.GetWorldHeight(), 20.0f);
+    EXPECT_FLOAT_EQ(camera.GetWorldWidth(), 30.0f);
 }

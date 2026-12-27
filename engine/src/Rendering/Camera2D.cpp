@@ -3,13 +3,6 @@
 
 namespace Engine
 {
-    // --- Constructors & Destructors ---
-
-    Camera2D::Camera2D(float worldHeight)
-        : m_worldHeight(worldHeight), m_worldWidth(0.0f), m_pixelWidth(0), m_pixelHeight(0)
-    {
-    }
-
     // --- Configuration ---
 
     void Camera2D::SetWindowSize(int pixelWidth, int pixelHeight)
@@ -23,6 +16,18 @@ namespace Engine
 
         std::cout << "Camera2D: Window " << pixelWidth << "x" << pixelHeight
                   << " -> World " << m_worldWidth << "x" << m_worldHeight << " units" << std::endl;
+    }
+
+    void Camera2D::SetWorldHeight(float worldHeight)
+    {
+        m_worldHeight = worldHeight;
+
+        bool windowSizeKnown = m_pixelHeight > 0;
+        if (windowSizeKnown)
+        {
+            float aspectRatio = static_cast<float>(m_pixelWidth) / static_cast<float>(m_pixelHeight);
+            m_worldWidth = m_worldHeight * aspectRatio;
+        }
     }
 
     void Camera2D::SetWorldPosition(const Vec2 &position) { m_worldPosition = position; }

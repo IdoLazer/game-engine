@@ -16,6 +16,9 @@ namespace ChessConstants
     const std::string WINDOW_TITLE = "Chess";
     static constexpr int WINDOW_SIZE = 600;
 
+    // Camera
+    static constexpr float CAMERA_WORLD_HEIGHT = 9.0f; // The board's 8 rows fill the view's height, with a small margin for the turn label
+
     // Tile colors
     const Engine::Color TILE_COLOR_DARK{139.0f / 255.0f, 0.0f, 0.0f, 1.0f};
     const Engine::Color TILE_COLOR_LIGHT{198.0f / 255.0f, 218.0f / 255.0f, 167.0f / 255.0f, 1.0f};
@@ -120,7 +123,7 @@ namespace ChessConstants
             {"CharHeight", LABEL_CHAR_HEIGHT},
             {"Color", Engine::Color::White},
             {"BackgroundColor", Engine::Color::Black},
-            {"WorldPosition", Engine::Vec2(-5.0f, 5.0f)}
+            {"WorldPosition", Engine::Vec2(-4.5f, 4.5f)}
         }
     };
 
@@ -130,7 +133,7 @@ namespace ChessConstants
             {"CharHeight", 0.5f},
             {"Color", Engine::Color::Red},
             {"BackgroundColor", Engine::Color::Black},
-            {"WorldPosition", Engine::Vec2(-3.0f, 0.0f)}
+            {"WorldPosition", Engine::Vec2(-2.75f, 0.25f)}
         }
     };
 }
