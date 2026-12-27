@@ -45,7 +45,7 @@ TEST(EntityHandleTest, EmptyAsSoonAsTheSceneDestroysTheEntity)
     scene.Update(0.0f);
     EntityHandle<Rock> handle(rock);
 
-    scene.Destroy(rock); // the rock itself stays in memory until the frame ends
+    scene.Destroy(rock); // marks the rock for deletion; it's still in memory here
 
     EXPECT_EQ(handle.Get(), nullptr);
     EXPECT_FALSE(handle);
@@ -69,7 +69,7 @@ TEST(EntityHandleTest, HandleMadeFromADestroyedEntityIsEmpty)
     Scene scene;
     Rock *rock = scene.Instantiate<Rock>();
     scene.Update(0.0f);
-    scene.Destroy(rock); // still in memory until the frame ends
+    scene.Destroy(rock); // marks the rock for deletion; it's still in memory here
 
     EntityHandle<Rock> handle(rock);
 
