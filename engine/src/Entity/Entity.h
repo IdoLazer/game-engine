@@ -37,7 +37,10 @@ namespace Engine
         virtual void Initialize();
         virtual void Update(float deltaTime);
         virtual void Render() const;
-        virtual void Destroy();
+
+    protected:
+        // The scene calls this just before it deletes the entity.
+        virtual void OnDestroy();
 
     // --- Accessors ---
     public:

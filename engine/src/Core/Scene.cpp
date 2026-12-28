@@ -68,14 +68,14 @@ namespace Engine
         for (auto &entity : m_entities)
         {
             entity->m_lifetimeToken.reset();
-            entity->Destroy();
+            entity->OnDestroy();
         }
         m_entities.clear();
 
         for (auto &entity : m_pendingEntities)
         {
             entity->m_lifetimeToken.reset();
-            entity->Destroy();
+            entity->OnDestroy();
         }
         m_pendingEntities.clear();
     }
@@ -105,11 +105,11 @@ namespace Engine
 
     void Scene::FlushDestroyed()
     {
-        // Call Destroy() on each entity marked for removal
+        // Call OnDestroy() on each entity marked for removal
         for (auto &entity : m_entities)
         {
             if (entity->m_pendingDestroy)
-                entity->Destroy();
+                entity->OnDestroy();
         }
 
         // Now erase them

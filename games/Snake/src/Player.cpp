@@ -31,7 +31,7 @@ void Player::Initialize()
     }
 }
 
-void Player::Destroy()
+void Player::OnDestroy()
 {
     m_tailGridPositions.clear();
 }

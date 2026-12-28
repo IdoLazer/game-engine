@@ -16,7 +16,7 @@ namespace Engine
     void Entity::Initialize() {}
     void Entity::Update(float deltaTime) {}
     void Entity::Render() const {}
-    void Entity::Destroy() {}
+    void Entity::OnDestroy() {}
 
     // --- Accessors ---
 

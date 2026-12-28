@@ -28,7 +28,9 @@ public:
     void Initialize() override;
     void Update(float deltaTime) override;
     void Render() const override;
-    void Destroy();
+
+protected:
+    void OnDestroy() override;
 
 // --- Accessors ---
 public:
