@@ -36,7 +36,7 @@ void LevelCamera::Update(float deltaTime)
     camera.SetWorldPosition(ViewCenter(m_target->GetWorldPosition(), m_levelBounds, viewHalfSize));
 }
 
-void LevelCamera::Destroy()
+void LevelCamera::OnDestroy()
 {
     Renderer2D::GetCamera().SetWorldPosition(Vec2::Zero);
 }

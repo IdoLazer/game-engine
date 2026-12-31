@@ -10,7 +10,9 @@ class LevelCamera : public Engine::Entity
 // --- Lifecycle ---
 public:
     void Update(float deltaTime) override;
-    void Destroy() override;
+
+protected:
+    void OnDestroy() override;
 
 // --- Public Interface ---
 public:

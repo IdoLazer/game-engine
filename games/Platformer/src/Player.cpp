@@ -83,9 +83,9 @@ void Player::Render() const
     Renderer2D::DrawTile(worldCenter, worldSize, m_color);
 }
 
-void Player::Destroy()
+void Player::OnDestroy()
 {
-    GridEntity::Destroy();
+    GridEntity::OnDestroy();
     m_falconReturnedSubscription.Unsubscribe();
 }
 
