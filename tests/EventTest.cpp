@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <memory>
 #include "Events/Event.h"
 
 using namespace Engine;
@@ -193,6 +194,27 @@ TEST(EventTest, DoubleUnsubscribeIsSafe)
     sub.Unsubscribe();
     sub.Unsubscribe(); // should not crash or double-remove
     EXPECT_EQ(event.GetSubscriberCount(), 0u);
+}
+
+// --- Subscription outliving its event ---
+
+TEST(EventTest, SubscriptionDroppedAfterItsEventIsDestroyed)
+{
+    auto event = std::make_unique<Event<void(int value)>>();
+    {
+        auto sub = event->Subscribe([](const int &) {});
+        event.reset();
+    } // sub dropped here, after its event
+}
+
+TEST(EventTest, SubscriptionIsInactiveOnceItsEventIsGone)
+{
+    auto event = std::make_unique<Event<void(int value)>>();
+    auto sub = event->Subscribe([](const int &) {});
+    EXPECT_TRUE(sub.IsActive());
+
+    event.reset();
+    EXPECT_FALSE(sub.IsActive());
 }
 
 // --- EventSubscriber cannot Notify ---
