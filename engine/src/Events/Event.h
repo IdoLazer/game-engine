@@ -3,6 +3,7 @@
 #include "Subscription.h"
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <vector>
 
 namespace Engine
@@ -23,7 +24,7 @@ namespace Engine
         EventSubscriber() = default;
         ~EventSubscriber() = default;
 
-        // Non-copyable, non-movable (subscriptions hold pointers to us)
+        // Non-copyable, non-movable
         EventSubscriber(const EventSubscriber &) = delete;
         EventSubscriber &operator=(const EventSubscriber &) = delete;
         EventSubscriber(EventSubscriber &&) = delete;
@@ -35,8 +36,10 @@ namespace Engine
         Subscription Subscribe(std::function<void(const Args &...)> handler)
         {
             std::size_t id = m_nextId++;
-            m_handlers.push_back({id, std::move(handler)});
-            return Subscription([this, id]() { RemoveHandler(id); });
+            m_state->handlers.push_back({id, std::move(handler)});
+
+            State *state = m_state.get();
+            return Subscription(m_state, [state, id]() { state->RemoveHandler(id); });
         }
 
         /// Subscribe with a member function pointer.
@@ -48,28 +51,28 @@ namespace Engine
         }
 
         // --- Accessors ---
-        std::size_t GetSubscriberCount() const { return m_handlers.size(); }
+        std::size_t GetSubscriberCount() const { return m_state->handlers.size(); }
 
     protected:
         // --- Notification (accessible to Event<void(Args...)>) ---
 
         void NotifySubscribers(const Args &...args)
         {
-            m_isNotifying = true;
+            m_state->isNotifying = true;
 
-            for (auto &entry : m_handlers)
+            for (auto &entry : m_state->handlers)
             {
                 entry.handler(args...);
             }
 
-            m_isNotifying = false;
+            m_state->isNotifying = false;
 
             // Process any unsubscriptions that happened during notification
-            for (auto id : m_pendingRemovals)
+            for (auto id : m_state->pendingRemovals)
             {
-                RemoveHandlerImmediate(id);
+                m_state->RemoveHandlerImmediate(id);
             }
-            m_pendingRemovals.clear();
+            m_state->pendingRemovals.clear();
         }
 
     private:
@@ -80,31 +83,35 @@ namespace Engine
             std::function<void(const Args &...)> handler;
         };
 
+        // Shared with subscriptions, which watch it to tell whether the event still exists.
+        struct State
+        {
+            std::vector<HandlerEntry> handlers;
+            bool isNotifying = false;
+            std::vector<std::size_t> pendingRemovals;
+
+            void RemoveHandler(std::size_t id)
+            {
+                if (isNotifying)
+                {
+                    pendingRemovals.push_back(id);
+                }
+                else
+                {
+                    RemoveHandlerImmediate(id);
+                }
+            }
+
+            void RemoveHandlerImmediate(std::size_t id)
+            {
+                std::erase_if(handlers, [id](const HandlerEntry &entry)
+                              { return entry.id == id; });
+            }
+        };
+
         // --- Fields ---
-        std::vector<HandlerEntry> m_handlers;
+        std::shared_ptr<State> m_state = std::make_shared<State>();
         std::size_t m_nextId = 0;
-        bool m_isNotifying = false;
-        std::vector<std::size_t> m_pendingRemovals;
-
-        // --- Internal ---
-
-        void RemoveHandler(std::size_t id)
-        {
-            if (m_isNotifying)
-            {
-                m_pendingRemovals.push_back(id);
-            }
-            else
-            {
-                RemoveHandlerImmediate(id);
-            }
-        }
-
-        void RemoveHandlerImmediate(std::size_t id)
-        {
-            std::erase_if(m_handlers, [id](const HandlerEntry &entry)
-                          { return entry.id == id; });
-        }
     };
 
     template <typename Signature>

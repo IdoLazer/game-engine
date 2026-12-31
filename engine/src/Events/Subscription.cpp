@@ -5,8 +5,8 @@ namespace Engine
 
 // --- Constructors & Destructors ---
 
-    Subscription::Subscription(std::function<void()> unsubscriber)
-        : m_unsubscribe(std::move(unsubscriber))
+    Subscription::Subscription(std::weak_ptr<void> eventState, std::function<void()> unsubscriber)
+        : m_eventState(std::move(eventState)), m_unsubscribe(std::move(unsubscriber))
     {
     }
 
@@ -18,7 +18,7 @@ namespace Engine
 // --- Move Semantics ---
 
     Subscription::Subscription(Subscription &&other) noexcept
-        : m_unsubscribe(std::move(other.m_unsubscribe))
+        : m_eventState(std::move(other.m_eventState)), m_unsubscribe(std::move(other.m_unsubscribe))
     {
         other.m_unsubscribe = nullptr;
     }
@@ -29,6 +29,7 @@ namespace Engine
         {
             Unsubscribe();
 
+            m_eventState = std::move(other.m_eventState);
             m_unsubscribe = std::move(other.m_unsubscribe);
             other.m_unsubscribe = nullptr;
         }
@@ -39,18 +40,20 @@ namespace Engine
 
     void Subscription::Unsubscribe()
     {
-        if (m_unsubscribe)
+        if (auto eventState = m_eventState.lock())
         {
             m_unsubscribe();
-            m_unsubscribe = nullptr;
         }
+
+        m_eventState.reset();
+        m_unsubscribe = nullptr;
     }
 
 // --- Accessors ---
 
     bool Subscription::IsActive() const
     {
-        return m_unsubscribe != nullptr;
+        return !m_eventState.expired();
     }
 
 }
