@@ -78,7 +78,7 @@ Work is tracked in Notion as a ticketing system, where projects, tasks and pull 
 ## Branches, Commits & Pull Requests
 
 - **Engine changes target `main`; game changes target the game's branch** (e.g. `ido/platformer`), which is rebased onto `main`.
-- **A change that needs both is two pull requests:** one based on `main` with the engine part, and one based on the game branch with the engine branch merged into it. Once the first is merged and the game branch rebased, the second is a pure game change.
+- **A change that needs both is two pull requests:** one based on `main` with the engine part, and one based on the game branch with the engine commits rebased onto it. Once the first is merged and the game branch rebased, the second is a pure game change.
 - **Stack pull requests that depend on each other** instead of combining them.
 - **Split a pull request into commits when it touches several systems.** Each commit is coherent and non-breaking on its own — it builds and the tests pass. A small PR can be a single commit.
 - **Commit messages and PR descriptions are concise and describe only the change** — not what was left alone, and not what was considered and rejected. That reasoning belongs in the plan or in FUTURE.md.
