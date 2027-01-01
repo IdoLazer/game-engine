@@ -65,6 +65,7 @@ namespace Engine
                             const PropertyMap &properties) const;
 
             // Empty when the type has no such property, or when the text doesn't parse as its type.
+            // A reference property's text parses to an UnresolvedReference instead.
             std::any ParseProperty(const std::string &typeName, const std::string &propertyName,
                             std::string_view text) const;
             bool HasProperty(const std::string &typeName, const std::string &propertyName) const;

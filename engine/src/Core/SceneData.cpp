@@ -143,6 +143,8 @@ namespace Engine
 
             Scene::EntityInfo info;
             info.typeName = section.typeName;
+            info.sourceName = m_path;
+            info.line = section.line;
 
             for (const SceneDocumentEntry &entry : section.entries)
             {
@@ -159,6 +161,12 @@ namespace Engine
                     Problem(m_path, entry.line) << "cannot read '" << entry.value << "' as "
                                                 << section.typeName << "::" << entry.key << std::endl;
                     continue;
+                }
+
+                if (auto *reference = std::any_cast<UnresolvedReference>(&value))
+                {
+                    reference->sourceName = m_path;
+                    reference->line = entry.line;
                 }
 
                 info.properties[entry.key] = std::move(value);

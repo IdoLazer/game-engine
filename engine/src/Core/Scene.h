@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <any>
 #include "../Entity/Entity.h"
+#include "../Types/PropertyParsing.h"
 #include "../Types/TypeRegistry.h"
 
 namespace Engine
@@ -19,12 +20,28 @@ namespace Engine
         {
             std::string typeName;
             PropertyMap properties;
+
+            // Where its section starts, when it was read from a scene document.
+            std::string sourceName;
+            int line{0};
+        };
+
+    private:
+        // A reference read from a document, held back with the entity it belongs to until the
+        // entities flush.
+        struct HeldReference
+        {
+            Entity *entity{nullptr};
+            std::string typeName;
+            std::string propertyName;
+            UnresolvedReference reference;
         };
 
     // --- Fields ---
     private:
         std::vector<std::unique_ptr<Entity>> m_entities;
         std::vector<std::unique_ptr<Entity>> m_pendingEntities;
+        std::vector<HeldReference> m_heldReferences;
 
     // --- Constructors & Destructors ---
     public:
@@ -49,6 +66,8 @@ namespace Engine
         Entity *Instantiate(const std::string &typeName);
 
         // Data-driven — creates by type name and sets properties from a map (e.g. from a scene file).
+        // An UnresolvedReference waits until the entities flush, then finds its entities by name
+        // among every entity in the scene, before any of them initializes.
         Entity *Instantiate(const EntityInfo &info);
 
     // --- Entity Retrieval ---
@@ -99,5 +118,8 @@ namespace Engine
     private:
         void FlushPending();
         void FlushDestroyed();
+        void ResolveHeldReferences();
+        // The first entity in scene order with that name, skipping destroyed ones.
+        Entity *FindEntityByName(const std::string &name) const;
     };
 }
